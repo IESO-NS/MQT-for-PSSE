@@ -1,0 +1,545 @@
+
+"""
+
+Disclaimer:
+AEMO has prepared this script to perform various dynamic studies to aid in assessing dynamic models. 
+It is made available for use by participants and potential participants in the National Electricity 
+Market on the following basis:
+-	It is the user's responsibility to undertake its own assessment of the content of the script and 
+	suitability for its intended use. 
+-	AEMO does not warrant that the script is free from bugs or defects.
+-	Results of studies using the scripts may not necessarily be replicated in other models, do not 
+	provide any assurance of model acceptance, and are not a substitute for assessment processes 
+	conducted by AEMO or Network Service Providers under the National Electricity Rules.
+
+Accordingly, to the maximum extent permitted by law, AEMO and its officers, employees and consultants 
+involved in the preparation of this script:
+-	make no representation or warranty, express or implied, as to the accuracy, completeness or 
+	suitability of the script for any purpose; and
+-	are not liable (whether by reason of negligence or otherwise) for any defects or errors in the 
+	script, omissions from it, or any use of or reliance on it. 
+
+If you identify any errors in the information provided, please notify us at contact.connections@aemo.com.au. 
+AEMO is unable to provide technical support relating to the application of this script for model 
+testing processes.
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+PSSE DMAT Study Script 131-148:
+*******************************
+Script Version			1.0
+Script Author			Elliott Kuhlmann
+Version Author			Elliott Kuhlmann
+Script Description 		Launched by DMAT_PSSE.py to run DMAT Tests 131 to 148
+
+-------------------------------------------------------------------------------------------------------------------------------------------------
+
+"""
+
+import os, sys, time, math, glob
+from shutil import copyfile
+from datetime import datetime
+from configparser import ConfigParser
+		
+dir_path = os.path.dirname(os.path.realpath(__file__))
+os.chdir(dir_path)
+
+def import_PSSE(Version=34):
+	
+	def setup_path_v32(): #Not used
+
+		psse_location = 'C:\\Program Files (x86)\\PTI\\PSSE32\\PSSBIN'
+		psspy_location = 'C:\\Program Files (x86)\\PTI\\PSSE32\\PSSBIN'
+		if 'psse' not in os.environ['PATH'].lower():
+			sys.path.append(psse_location)
+			os.environ['PATH'] += ';' + psse_location
+		sys.path.insert(0,psspy_location)
+
+	def setup_path_v34():
+
+		psse_location = 'C:\\Program Files (x86)\\PTI\\PSSE34\\PSSBIN'
+		psspy_location = 'C:\\Program Files (x86)\\PTI\\PSSE34\\PSSPY27'
+		if 'psse' not in os.environ['PATH'].lower():
+			sys.path.append(psse_location)
+			os.environ['PATH'] += ';' + psse_location
+		sys.path.insert(0,psspy_location)
+		
+		
+	if Version == 34:
+		# setup_path_v34()
+		import psse34
+    elif Version == 35:
+        # setup_path_v32()
+        import psse3506
+	else:
+		print("Invalid PSSE Version Passed to \'import_PSSE\' Function")
+		
+	global psspy
+	global _i
+	global _f
+	global _s
+	global redirect
+	global dyntools
+	
+	import psspy
+	import redirect
+	import dyntools
+	
+	psspy.throwPsseExceptions = True
+	psspy.psseinit(50000)	
+	
+	_i = psspy.getdefaultint()
+	_f = psspy.getdefaultreal()
+	_s = psspy.getdefaultchar()
+	
+	return		
+	
+class LOG:
+	
+	def __init__(self, location, file_name):
+		self.location = os.path.join(location,file_name)
+		self.LOG = open(self.location, 'w')
+		self.LOG.close()
+	
+	def write(self, text, Print=False):
+		self.LOG = open(self.location, 'a')
+		self.LOG.write(text+'\n')
+		self.LOG.close()
+		if Print: print(text)
+	
+class Master:
+
+	def __init__(self):
+		#Variables setup-------------------------------------------------	
+		self.Start_Time = datetime.now()		
+		self.location = dir_path
+	
+		self.Study_Number = sys.argv[1]
+		self.Study_Config_File = os.path.realpath(__file__).replace('.py','.ini')
+		self.Study_Config = self.read_inputs(self.Study_Config_File)
+		
+		self.Outputs = sys.argv[6]
+		os.chdir(self.Outputs)
+		
+		self.Case = os.path.join(self.Outputs, os.path.basename(sys.argv[2])); copyfile(sys.argv[2], self.Case)
+		self.Case_New = self.Case.replace('.sav','_New.sav'); copyfile(self.Case, self.Case_New)
+		self.DYR = os.path.join(self.Outputs, os.path.basename(sys.argv[3])); copyfile(sys.argv[3], self.DYR)
+		self.DYR_ZINGEN = os.path.join(self.Outputs, os.path.basename(sys.argv[7])); copyfile(sys.argv[7], self.DYR_ZINGEN)
+		self.DLLs_Folder = sys.argv[4]
+		self.DLLs = self.Get_DLLs()
+		self.Case_Settings_File = os.path.join(self.Outputs, os.path.basename(sys.argv[5])); copyfile(sys.argv[5], self.Case_Settings_File)
+		self.Case_Settings = self.read_inputs(self.Case_Settings_File)
+		self.OutFile = os.path.join(self.Outputs, str(self.Study_Number)+'.out')
+		
+		#Log Settings-------------------------------------------------
+		self.LOG = LOG(self.Outputs, str(self.Study_Number)+'.txt')
+		
+		self.LOG.write('----------------------------------------------------------------')
+		self.LOG.write('Study Name: <'+str(self.Study_Config['Settings']['study_title'])+'>')
+		self.LOG.write('Study Number: <'+str(self.Study_Number)+'>')
+		self.LOG.write('Output Directory: <'+str(self.Outputs)+'>')
+		self.LOG.write('Study Config: <'+str(self.Study_Config_File)+'>')
+		self.LOG.write('Settings Config: <'+str(self.Case_Settings_File)+'>')
+		self.LOG.write('PSSE Case: <'+str(self.Case)+'>')
+		self.LOG.write('PSSE DYR: <'+str(self.DYR)+'>')
+		self.LOG.write('PSSE ZINGEN DYR: <'+str(self.DYR_ZINGEN)+'>')
+		self.LOG.write('PSSE DLLs: <'+str(self.DLLs)+'>')
+		self.LOG.write('PSSE Out File: <'+self.OutFile+'>')
+		self.LOG.write('Start Time: <'+str(self.Start_Time.strftime("%Y-%m-%d %H:%M:%S"))+'>')
+		self.LOG.write('----------------------------------------------------------------\n')
+		
+		self.LOG.write('Variable Setup Complete')
+		
+		#PSSE setup-------------------------------------------------		
+		import_PSSE(35)
+		self.LOG.write('PSSE Imported')
+		
+		ierr = self.Setup_Case()
+		if ierr:
+			self.LOG.write('PSSE Setup Failed. Ending Study...')
+			exit()
+		self.LOG.write('PSSE Setup Complete')
+		
+		self.chani = 1				#PSSE channel index
+		self.iterations = 250
+		self.accel_factor = 0.2
+		self.tolerance = 0.0001
+		self.freq_filt = 0.008
+		self.timestep = 0.001
+		self.NetFreqDependance = 1
+	
+		#Main functional code begin--------------------------------------
+		self.Initialise_Case()
+		
+		self.Channel_Setup()
+		
+		self.Run_Study()
+		
+		self.LOG.write('Study '+str(self.Study_Number)+' Completed at '+str(datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+
+	def parse_list(self, s):
+		if '\n' in s: s.replace('\n','')
+		vals = list(constant_eval(self, s))
+		return vals	
+		
+	def parse_string_list(s):
+		return [val.strip() for val in s.split(',')]
+
+	def read_inputs(self, file):
+		config = ConfigParser(empty_lines_in_values=False,default_section='Settings', converters={'list':self.parse_list,'strlist':self.parse_string_list}) 
+		config.read(file)
+		return config		
+
+	def Get_DLLs(self):
+		DLLs = glob.glob(os.path.join(self.DLLs_Folder,'*.dll'))
+		DLLs_New = []
+		for indx, DLL in enumerate(DLLs):
+			DLLs_New.append(os.path.join(self.Outputs, os.path.basename(DLL)))
+			copyfile(DLL, DLLs_New[indx])	
+		return DLLs_New
+	
+	def Solve(self, Cap=False):
+		if Cap:
+			psspy.fnsl([0,0,0,1,2,0,0,0])
+			psspy.fnsl([0,0,0,1,2,0,0,0])
+		else:
+			psspy.fnsl([0,0,0,1,0,0,99,0])
+			psspy.fnsl([0,0,0,1,0,0,99,0])
+		
+		blown_up = psspy.solved()	
+		if blown_up != 0: return False
+		return True
+	
+	def Calc_Capcitance(self):
+	
+		flt_bus_2 = int(self.Case_Settings['Settings']['flt_bus_2'])
+		infinite_bus = int(self.Case_Settings['Settings']['infinite_bus'])
+		xs = float(self.Case_Settings['Settings']['xs'])
+		over_voltage = float(self.Study_Config[str(self.Study_Number)]['over_voltage'])
+		
+		ierr, bus_pu = psspy.busdat(flt_bus_2,'PU')
+		ierr, bus_inf = psspy.busdat(infinite_bus,'PU')
+			
+		w = 2*math.pi*50.0
+		xs_pu = xs/self.Zbase
+		Vratio = bus_inf/over_voltage
+		Vdiv = Vratio/(1-Vratio)
+		Xc = xs_pu*Vdiv
+		Cc = 1/(Xc*w)
+		Qc = w*Cc*(bus_pu**2)
+		Qc_MVAr = Qc*100.0
+		
+		return Qc_MVAr
+		
+	def Setup_Case(self):
+		#Applying PSSE Settings---------------
+		psspy.throwPsseExceptions = True
+		psspy.base_frequency(50.0)
+		
+		#Opening PSSE Case---------------
+		psspy.case(self.Case_New)	
+		self.LOG.write('PSSE Case Loaded')
+
+		#Setting up progress, alert and report files---------------
+		psspy.progress_output(2,os.path.join(self.Outputs,"Progress.DAT"),[0,0])
+		psspy.alert_output(2,os.path.join(self.Outputs,"Alert.DAT"),[0,0])
+		psspy.report_output(2,os.path.join(self.Outputs,"Report.DAT"),[0,0])	
+		self.LOG.write('Report Files Created:')
+		self.LOG.write('	<'+str(os.path.join(self.Outputs,"Progress.DAT"))+'>')
+		self.LOG.write('	<'+str(os.path.join(self.Outputs,"Alert.DAT"))+'>')
+		self.LOG.write('	<'+str(os.path.join(self.Outputs,"Report.DAT"))+'>')
+		
+		#Solving and Saving---------------
+		solved = self.Solve()
+		if not solved: self.LOG.write('Case Blown-Up: Run Ending'); return True
+		self.LOG.write('Case Solved OK')
+		
+		ierr = psspy.save(self.Case_New)
+		if ierr: self.LOG.write('Could Not Save the Case: Run Ending'); return True
+		self.LOG.write('Saved the Case')
+		
+		#Grabbing Settings File Parameters---------------
+		flt_splt_ratio = float(self.Case_Settings['Settings']['flt_splt_ratio'])
+		flt_bus_1 = int(self.Case_Settings['Settings']['flt_bus_1'])
+		flt_bus_2 = int(self.Case_Settings['Settings']['flt_bus_2'])
+		flt_bus_3 = int(self.Case_Settings['Settings']['flt_bus_3'])
+		flt_line_1_2_id = str(self.Case_Settings['Settings']['flt_line_1_2_id'])
+		flt_line_2_3_id = str(self.Case_Settings['Settings']['flt_line_2_3_id'])
+		rs = float(self.Case_Settings['Settings']['rs'])
+		xs = float(self.Case_Settings['Settings']['xs'])
+		scr_mva_base = float(self.Case_Settings['Settings']['scr_mva_base'])
+		over_voltage = float(self.Study_Config[str(self.Study_Number)]['over_voltage'])
+		
+		infinite_bus = int(self.Case_Settings['Settings']['infinite_bus'])
+		
+		scr = float(self.Study_Config[str(self.Study_Number)]['scr'])
+		xr = float(self.Study_Config[str(self.Study_Number)]['xr'])
+		
+		ierr, bus_KV = psspy.busdat(flt_bus_1,'KV')
+		if ierr: self.LOG.write('Failed To Get BUS KV of flt_bus_1: '+str(flt_bus_1)); return True
+		self.bus_KV = bus_KV
+		self.Zbase = (float(bus_KV)**2)/100.0
+		
+		if scr == 0.0 or xr == 0.0:
+			rs = float(self.Case_Settings['Settings']['rs'])
+			xs = float(self.Case_Settings['Settings']['xs'])
+		else:
+			rs = math.sqrt(((1.0/scr)**2)/(xr**2+1.0))*((float(bus_KV)**2)/scr_mva_base)
+			xs = rs*xr
+		
+		if flt_splt_ratio == 0.0: flt_splt_ratio = 0.000001
+		
+		#Applying Network Impedance and Fault Split---------------	
+		self.LOG.write('Using ZBASE = '+str(self.Zbase)+' and BUSKV = '+str(bus_KV)+', Applying a Network Impedance of R = '+str(rs/self.Zbase)+'pu and X = '+str(xs/self.Zbase)+'pu')
+		psspy.branch_chng_3(flt_bus_1,flt_bus_2,flt_line_1_2_id,[_i,_i,_i,_i,_i,_i],[rs*flt_splt_ratio/self.Zbase, xs*flt_splt_ratio/self.Zbase,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f],[_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f],_s)
+		psspy.branch_chng_3(flt_bus_2,flt_bus_3,flt_line_2_3_id,[_i,_i,_i,_i,_i,_i],[rs*(1.0-flt_splt_ratio)/self.Zbase, xs*(1.0-flt_splt_ratio)/self.Zbase,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f],[_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f],_s)
+		self.LOG.write('Updated Lines '+str(flt_bus_1)+'-'+str(flt_bus_2)+' & '+str(flt_bus_2)+'-'+str(flt_bus_3)+' With Network Impedance Rs='+str(rs)+', Xs='+str(xs))
+
+		#Solving and Saving---------------
+		solved = self.Solve()
+		if not solved: self.LOG.write('Case Blown-Up: Run Ending'); return True
+		self.LOG.write('Case Solved OK')
+		
+		ierr = psspy.save(self.Case_New)
+		if ierr: self.LOG.write('Could Not Save the Case: Run Ending'); return True
+		self.LOG.write('Saved the Case')
+		
+		#Setting Machines to correct P and Q setpoints---------------
+		machine_buses = self.Case_Settings['Settings']['machine_buses'].split(',')
+		machine_ids = self.Case_Settings['Settings']['machine_ids'].split(',')
+		
+		P_pu = float(self.Study_Config[str(self.Study_Number)]['p_pu'])
+		Q_pu = float(self.Study_Config[str(self.Study_Number)]['q_pu'])
+		
+		if P_pu > 1.0: P_pu = 1.0
+		if Q_pu > 1.0: Q_pu = 1.0
+		
+		self.LOG.write('Setting Machine P and Q Values (Assumes Machine of Correct Type to Apply Q Setpoint):')
+		for indx, Machine_Bus in enumerate(machine_buses):
+		
+			ierr, Pmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'PMAX')
+			ierr, Qmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'QMAX')
+			if ierr: self.LOG.write('	Could Not Grab Qmax or Pmax Value From Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus))); return True
+			
+			if float(self.Case_Settings['Settings']['enable_mvar_setting']):
+				new_mvar_set = self.Case_Settings['Settings']['new_mvar_set']
+				if 'pu' in new_mvar_set:
+					Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'].replace('pu',''))
+				else:
+					Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'])/Qmax
+					
+				self.LOG.write('	Retreived Forced Reactive Power Setpoint of '+str(Q_pu)+'pu to Apply to Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus)))
+				
+			psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,Qmax*Q_pu,Qmax*Q_pu,Qmax*Q_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+			self.LOG.write('	P and Q Setpoints Changed to '+str(Pmax*P_pu)+' & '+str(Qmax*Q_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+			
+			#Solving and Saving---------------
+			solved = self.Solve()
+			if not solved: self.LOG.write('	Case Blown-Up: Run Ending'); return True
+			self.LOG.write('	Case Solved OK')
+			
+			ierr = psspy.save(self.Case_New)
+			if ierr: self.LOG.write('	Could Not Save the Case: Run Ending'); return True
+			self.LOG.write('	Saved the Case')
+		
+		self.LOG.write('All Machine Setpoints Applied')
+		
+		#Adding Switched Capacitor to Apply Over-Voltage and Turning Out-of-Service---------------
+		ierr, bus_pu = psspy.busdat(flt_bus_2,'PU')
+		Qc_MVAr = self.Calc_Capcitance()
+		
+		psspy.switched_shunt_data_4(flt_bus_2,[0,0,0,0,0,0,0,0,1,0,0,1,0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0, 1.0, 1.0,0.0, 100.0],"")
+		psspy.switched_shunt_chng_4(flt_bus_2,[1,0,0,0,0,0,0,0,1,_i,_i,_i,1],[Qc_MVAr,0.0,0.0,0.0,0.0,0.0,0.0,0.0,_f,_f,_f,_f],_s)
+		psspy.switched_shunt_chng_4(flt_bus_2,[_i,_i,_i,_i,_i,_i,_i,_i,_i,_i,_i,_i,_i],[_f,_f,_f,_f,_f,_f,_f,_f, bus_pu+0.02, bus_pu-0.02,_f,_f],_s)
+		self.LOG.write('Switched Capacitor Added at Bus '+str(flt_bus_2))
+		
+		#Solving and Saving---------------
+		solved = self.Solve()
+		if not solved: self.LOG.write('Case Blown-Up: Run Ending'); return True
+		self.LOG.write('Case Solved OK')
+		
+		ierr = psspy.save(self.Case_New)
+		if ierr: self.LOG.write('Could Not Save the Case: Run Ending'); return True
+		self.LOG.write('Saved the Case')
+		
+		#Adding Switched Capacitor Generic Model to DYR---------------
+		DYR = open(self.DYR_ZINGEN,'a')
+		DYR.write('\n\n')
+		DYR.write(str(flt_bus_2)+', \'SWSHNT\', '+str(flt_bus_2)+' 1, '+str(bus_pu+0.05)+' 0.0 0.0 '+str(bus_pu-0.05)+' 0.0 0.0/\n')
+		DYR.close()
+		self.LOG.write('DYR Updated With Switched Shunt Generic Model at Bus '+str(flt_bus_2))
+		
+		return False
+	
+	def Initialise_Case(self):
+		self.LOG.write('PSSE Case Initialisation:')
+		
+		#Initialisation---------------
+		psspy.cong(0)
+		psspy.conl(0,1,1,[0,0],[ 100.0,0.0,0.0, 100.0])														#convert loads and generators
+		psspy.conl(0,1,2,[0,0],[ 100.0,0.0,0.0, 100.0]) 													
+		psspy.conl(0,1,3,[0,0],[ 100.0,0.0,0.0, 100.0])
+		self.LOG.write('	Converter Loads and Generators')		
+		psspy.ordr(0)																						
+		psspy.fact()	
+		psspy.tysl(0)
+		self.LOG.write('	Ordered and Factorised')
+
+		#Add Libraries (DLL's)---------------
+		for DLL in self.DLLs: 
+			psspy.addmodellibrary(DLL)
+			self.LOG.write('	Loaded DLL <'+str(DLL)+'>')
+		
+		#Add DYR Files---------------
+		psspy.dyre_new([1,1,1,1], self.DYR_ZINGEN,"","","")
+		self.LOG.write('	Loaded DYR <'+str(self.DYR)+'>')	
+
+		#Simulation Settings---------------
+		psspy.dynamics_solution_param_2([self.iterations,_i,_i,_i,_i,_i,_i,_i],[self.accel_factor,\
+										self.tolerance, self.timestep, self.freq_filt,_f,_f,_f,_f])			#setup dynamics parameters 
+				
+		psspy.set_netfrq(self.NetFreqDependance)
+				
+		self.LOG.write('	Set Simulation Parameters:')
+		self.LOG.write('		Iterations: '+str(self.iterations))
+		self.LOG.write('		Acceleration Factor: '+str(self.accel_factor))
+		self.LOG.write('		Tolerance: '+str(self.tolerance))
+		self.LOG.write('		Timestep: '+str(self.timestep))
+		self.LOG.write('		Frequency Filter: '+str(self.freq_filt))
+		self.LOG.write('		Network Frquency Dependance: '+str(self.NetFreqDependance))																				
+
+		machine_bus_1 = int(self.Case_Settings['Settings']['machine_buses'].split(',')[0])
+		machine_id_1 = str(self.Case_Settings['Settings']['machine_ids'].split(',')[0]).strip()
+		
+		psspy.set_relang(1,machine_bus_1,machine_id_1)														#set relative machine angle for simulation
+		self.LOG.write('	Set Relative Machine Angle to Machine at Bus '+str(machine_bus_1)+', ID '\
+					   +str(machine_id_1))
+
+		psspy.strt(0,"")																					#initialise dynamic sim.
+		psspy.strt(0,"")
+		psspy.strt(0,"")
+		psspy.strt(0,"")
+		
+		self.LOG.write('	PSSE Case Initialisation Complete')
+	
+	def Channel_Setup(self):
+		self.LOG.write('Setting Up Output Channels:')
+		flt_bus_2 = int(self.Case_Settings['Settings']['flt_bus_2'])
+		
+		
+		#Pull Machine Data---------------
+		machine_buses = self.Case_Settings['Settings']['machine_buses'].split(',')
+		machine_ids = self.Case_Settings['Settings']['machine_ids'].split(',')
+		
+		#Setup Machine Channels---------------
+		for indx, machine_bus in enumerate(machine_buses):
+			psspy.machine_array_channel([self.chani,4,int(machine_bus)],str(machine_ids[indx]).strip(),'Voltage_'+str(machine_bus)+'_'+str(machine_ids[indx]))
+			self.chani += 1
+			psspy.machine_array_channel([self.chani,2,int(machine_bus)],str(machine_ids[indx]).strip(),'Pelec_'+str(machine_bus)+'_'+str(machine_ids[indx]))
+			self.chani += 1
+			psspy.machine_array_channel([self.chani,3,int(machine_bus)],str(machine_ids[indx]).strip(),'Qelec_'+str(machine_bus)+'_'+str(machine_ids[indx]))
+			self.chani += 1
+			self.LOG.write('	Setup PQV Channels for Machine at Bus '+str(machine_bus)+', ID '+str(machine_ids[indx]))
+		
+		#Setup User Defining VAR Channels---------------
+		VAR_Channels = self.Case_Settings['Settings']['var_channels'].replace(' ','')
+		
+		if not VAR_Channels.strip() == '':
+			Channels = VAR_Channels.split('],')
+			Channels = [Chan.replace(']','').replace('[','').split(',') for Chan in Channels]
+			
+			for Channel in Channels:
+				try:
+					ierr, L = psspy.mdlind(int(Channel[0]), str(Channel[1]), str(Channel[2]), 'VAR')
+					if L == None: raise Exception('L Value of None')
+				except:
+					ierr, L = psspy.windmind(int(Channel[0]), str(Channel[1]), str(Channel[2]), 'VAR')
+				ierr = psspy.var_channel([self.chani, L+int(Channel[3])], str(Channel[4]))
+				self.chani += 1
+				self.LOG.write('	Setup VAR Channel L+'+str(int(Channel[3]))+' for Machine '+str(Channel[2])+' Model at Bus '+str(Channel[0])+', ID '+str(Channel[1]))
+
+		ierr, L = psspy.swsmind(flt_bus_2, 'VAR')
+		ierr = psspy.var_channel([self.chani, L+3], 'Max Capacitive')
+		self.chani += 1
+		
+		ierr = psspy.var_channel([self.chani, L+2], 'Max Reactive')
+		self.chani += 1		
+			
+		#Setup POC Channels---------------	
+		poc_bus = int(self.Case_Settings['Settings']['poc_bus'])
+		poc_fr_bus = int(self.Case_Settings['Settings']['poc_fr_bus'])
+		poc_to_bus = int(self.Case_Settings['Settings']['poc_to_bus'])
+		fr_to_line_id = str(self.Case_Settings['Settings']['fr_to_line_id'])
+		
+		psspy.voltage_channel([self.chani,-1,-1,poc_bus],'POC_Voltage') 
+		self.chani += 1
+		psspy.branch_p_and_q_channel([self.chani,-1, -1, poc_fr_bus,poc_to_bus], fr_to_line_id, ['P_POC','Q_POC'])	
+		self.chani += 2
+		psspy.bus_frequency_channel([self.chani,poc_bus],'Sys Freq Deviation') 
+		self.chani += 1
+		psspy.voltage_and_angle_channel([self.chani, -1, -1, poc_bus], ['POC_Angle_Bus_V', 'POC_Angle'])
+		self.chani += 2
+		self.LOG.write('	Setup PQV, Frequency and Angle Channels Using POC Bus, From Bus, and To Bus: '+str(poc_bus)+', '+str(poc_fr_bus)+', '+str(poc_to_bus))	
+		
+		#Setup Grid Channels---------------	
+		infinite_bus = int(self.Case_Settings['Settings']['infinite_bus'])
+		
+		psspy.voltage_channel([self.chani,-1,-1,infinite_bus],'Grid_Voltage') 
+		self.chani += 1
+		psspy.bus_frequency_channel([self.chani,infinite_bus],'Sys Freq Deviation_Grid') 
+		self.chani += 1
+		self.LOG.write('	Setup Voltage and Frequency Channels Using Infinite Bus: '+str(infinite_bus))
+		
+		self.LOG.write('	Channel Setup Complete')
+		
+	def Run_Study(self):
+		self.LOG.write('Running Dynamic Study:')
+		
+		#Grab Key Parameters---------------
+		fault_duration = float(self.Study_Config[str(self.Study_Number)]['fault_duration'])
+		over_voltage = float(self.Study_Config[str(self.Study_Number)]['over_voltage'])
+		flt_time = float(self.Study_Config[str(self.Study_Number)]['flt_time'])
+		run_time = float(self.Study_Config[str(self.Study_Number)]['run_time'])
+		ini_time = float(self.Case_Settings['Settings']['additional_initialise_time'])
+		
+		flt_bus_2 = int(self.Case_Settings['Settings']['flt_bus_2'])
+		
+		#Switched Shunt CON/VAR Setup---------------
+		ierr, bus_pu = psspy.busdat(flt_bus_2,'PU')
+		ierr, M = psspy.swsmind(flt_bus_2, 'ICON')
+		ierr, J = psspy.swsmind(flt_bus_2, 'CON')
+		ierr, L = psspy.swsmind(flt_bus_2, 'VAR')
+		
+		#Build OUT File and Run to Fault Time---------------
+		self.LOG.write('	Beginning Dynamic Run of '+str(run_time)+'s + Additional Initialisation Time of '+str(ini_time)+'s')
+		psspy.strt(0,self.OutFile)
+		flt_time = ini_time + flt_time
+		psspy.run(0,flt_time,1,1,0)	
+		
+		#Apply Fault---------------
+		ierr = psspy.change_con(J, over_voltage*10.0)
+		ierr = psspy.change_con(J+3, over_voltage*10.0)
+		
+		Q_MVAr = self.Calc_Capcitance()
+		psspy.switched_shunt_chng_4(flt_bus_2,REALAR1=Q_MVAr)
+		self.LOG.write('	Applied Over-Voltage of '+str(over_voltage)+' at Bus '+str(flt_bus_2)+' by Adjusting Switched Capacitor Vhi/Vlo at '+str(flt_time)+'s')
+		self.LOG.write('	Reactive Power of '+str(Q_MVAr)+' to be Applied at Shunt')
+		
+		#Continue Run to Fault Clearance Time---------------
+		psspy.run(0, flt_time+fault_duration,1,1,0)
+		
+		#Clear Fault---------------
+		ierr = psspy.change_con(J, bus_pu+0.02)
+		ierr = psspy.change_con(J+3, bus_pu-0.02)
+		ierr = psspy.change_icon(M+1, 2)
+		self.LOG.write('	Applied Normal Voltage of '+str(bus_pu)+' at Bus '+str(flt_bus_2)+' by Adjusting Switched Capacitor Vhi/Vlo at '+str(flt_time+fault_duration)+'s')
+		
+		#Finish Run---------------
+		psspy.run(0, ini_time+run_time,1,1,0)	
+		self.LOG.write('	Run Complete')
+	
+	
+if __name__ == '__main__':
+	
+	Master()
+	
+	
