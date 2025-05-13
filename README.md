@@ -1,2 +1,9 @@
 # MQT-for-PSSE
-Model Quality Testing for PSSE based on the open-source AEMO DMAT scripts.  Replaces the ZINGEN user written model with the standard library playback model.
+Model Quality Testing for PSSE based on the open-source AEMO DMAT scripts.  
+
+This set of scripts modifies the AEMO DMAT base set with the following changes:
+  - Replaces the test naming convention to align with NSPI-TPR-014-1 Model Quality Testing.
+  - Replaces the ZINGEN user written model with the standard library playback model.  This allows for the test bench to be used with both PSSE 34 and PSSE 35 interchangably.
+  - Adds support for the Miscellaneous User model which is used by the Nordex UDM wind farm controller model.  Allows channel inputs from the USRMSC VARs.
+  - Adds ability to set the pre-fault grid voltage (instead of just P and Q) for the SMIB fault tests (T17, T18)
+  - Includes a simple plotter (crtplt) which will generate pdfs for each test.
