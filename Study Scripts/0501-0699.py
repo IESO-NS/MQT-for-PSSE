@@ -159,22 +159,23 @@ class Master:
             exit()
         self.LOG.write('PSSE Setup Complete')
         
-        # self.chani = 1              #PSSE channel index
-        # self.iterations = 250
-        # self.accel_factor = 0.2
-        # self.tolerance = 0.0001
-        # self.freq_filt = 0.008
-        # self.timestep = 0.001
-        # self.NetFreqDependance = 1
-    
-        #NSPI: Adjusting the solution parameters for IR686 testing of T06.99
         self.chani = 1              #PSSE channel index
-        self.iterations = 250
-        self.accel_factor = 0.2
-        self.tolerance = 0.0001
-        self.freq_filt = 0.033333
-        self.timestep = 0.004167
-        self.NetFreqDependance = 1
+        self.iterations = int(self.Case_Settings['Settings']['iterations'])
+        self.accel_factor = float(self.Case_Settings['Settings']['accel_factor'])
+        self.tolerance = float(self.Case_Settings['Settings']['tolerance'])
+        self.freq_filt = float(self.Case_Settings['Settings']['freq_filt'])
+        self.timestep = float(self.Case_Settings['Settings']['timestep'])
+        self.NetFreqDependance = int(self.Case_Settings['Settings']['NetFreqDependance'])
+        
+        manual_override_dynParam = False
+        
+        if manual_override_dynParam:
+            self.iterations = 250
+            self.accel_factor = 0.2
+            self.tolerance = 0.0001
+            self.freq_filt = 0.008
+            self.timestep = 0.001
+            self.NetFreqDependance = 1
     
         #Main functional code begin--------------------------------------
         self.Initialise_Case()
