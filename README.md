@@ -7,3 +7,7 @@ This set of scripts modifies the AEMO DMAT base set with the following changes:
   - Adds support for the Miscellaneous User model which is used by the Nordex UDM wind farm controller model.  Allows channel inputs from the USRMSC VARs.
   - Adds ability to set the pre-fault grid voltage (instead of just P and Q) for the SMIB fault tests (T17, T18)
   - Includes a simple plotter (crtplt) which will generate pdfs for each test.
+
+Tips:
+  - For setting SCR of cases, ensure that scr_mva_base (in Settings.ini) is set to the MVA base of the test generator!
+  - Ensure that the SMIB case contains a branch between the POI and the Grid Infinite Bus which can be edited by the script to set the proper fault level. 
