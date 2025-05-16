@@ -573,16 +573,12 @@ class Master:
         psspy.run(0,flt_time,1,1,0) 
         
         #Apply Fault---------------
-        # if fault_type == '3PHG': ierr = psspy.dist_3phase_bus_fault(flt_bus_1, 0, 3, 0.0, [rs*zf_fraction,xs*zf_fraction])#self.bus_KV, [rs*zf_fraction,xs*zf_fraction])
-        # if fault_type == '3PHG': ierr = psspy.dist_branch_fault(flt_bus_2, flt_bus_1, flt_line_1_2_id, 3, 0.0, [rs*zf_fraction,xs*zf_fraction])
+        # if fault_type == '3PHG': ierr = psspy.dist_3phase_bus_fault(flt_bus_2, 0, 3, self.bus_KV, [rs*zf_fraction,xs*zf_fraction])
+        if fault_type == '3PHG': ierr = psspy.dist_branch_fault(flt_bus_2, flt_bus_1, flt_line_1_2_id, 3, self.bus_KV, [rs*zf_fraction,xs*zf_fraction])
         self.LOG.write('    Applied '+str(fault_type)+' Fault at Bus '+str(flt_bus_2)+' Using Fault Impedance of R='+str(rs*zf_fraction)+', X='+str(xs*zf_fraction)+' at '+str(flt_time)+'s')
-        if fault_type == '3PHG': ierr = psspy.dist_bus_fault(flt_bus_1, 1, 0.0,[0.0,-2000000000000.0]) #self.bus_KV, [rs*zf_fraction,xs*zf_fraction])
-        # self.LOG.write('    Applied '+str(fault_type)+' Fault at Bus '+str(flt_bus_1)+' Using Fault Impedance of R='+str(rs*zf_fraction)+', X='+str(xs*zf_fraction)+' at '+str(flt_time)+'s')
-  
-  
+
         #Continue Run to Fault Clearance Time---------------
         psspy.run(0, flt_time+fault_duration,1,1,0)
-        # psspy.run(0, flt_time+fault_duration,5000,3,0)
 
         #Clear Fault---------------
         if fault_type == '3PHG': ierr = psspy.dist_clear_fault()
@@ -590,7 +586,6 @@ class Master:
         
         #Finish Run---------------
         psspy.run(0, run_time+ini_time,1,1,0)   
-        # psspy.run(0, run_time+ini_time,5000,7,0)   
         self.LOG.write('    Run Complete')
     
     def crtplt(self, outpath=None, show=True, outvrsn=0):
