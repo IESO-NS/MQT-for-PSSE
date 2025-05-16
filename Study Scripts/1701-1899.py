@@ -312,14 +312,21 @@ class Master:
         machine_ids = self.Case_Settings['Settings']['machine_ids'].split(',')
         
         P_pu = float(self.Study_Config[str(self.Study_Number)]['p_pu'])
-        try:
+        if P_pu > 1.0: P_pu = 1.0
+        
+        V_pu = False
+        Q_pu = False
+        
+        try: # if both Q_pu and V_pu are specified in the ini file, Q_pu will be preferred
             Q_pu = float(self.Study_Config[str(self.Study_Number)]['q_pu'])
         except:
-            V_pu = float(self.Study_Config[str(self.Study_Number)]['v_pu'])
-            Q_pu = False
-        
-        if Q_pu:
-                    
+            try:
+                V_pu = float(self.Study_Config[str(self.Study_Number)]['v_pu'])
+            except:
+                pass
+                
+        if Q_pu != False:
+
             if P_pu > 1.0: P_pu = 1.0
             if Q_pu > 1.0: Q_pu = 1.0
             
@@ -351,7 +358,7 @@ class Master:
                 if ierr: self.LOG.write('   Could Not Save the Case: Run Ending'); return True
                 self.LOG.write('    Saved the Case')
         
-        else: #V_pu:
+        elif V_pu != False:
 
             self.LOG.write('Setting Machine P and V (POI) Values:')
             for indx, Machine_Bus in enumerate(machine_buses):
@@ -384,6 +391,43 @@ class Master:
                 if ierr: self.LOG.write('   Could Not Save the Case: Run Ending'); return True
                 self.LOG.write('    Saved the Case')
         
+        else:
+
+            if P_pu > 1.0: P_pu = 1.0
+            if Q_pu > 1.0: Q_pu = 1.0
+            
+            self.LOG.write('Setting Machine P (Assumes Machine of Correct Type to Apply Q Setpoint):')
+            for indx, Machine_Bus in enumerate(machine_buses):
+            
+                ierr, Pmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'PMAX')
+                ierr, Qmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'QMAX')
+                if ierr: self.LOG.write('   Could Not Grab Qmax or Pmax Value From Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus))); return True
+                        
+                if float(self.Case_Settings['Settings']['enable_mvar_setting']):
+                    new_mvar_set = self.Case_Settings['Settings']['new_mvar_set']
+                    if 'pu' in new_mvar_set:
+                        Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'].replace('pu',''))
+                    else:
+                        Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'])/Qmax
+                        
+                    self.LOG.write('    Retreived Forced Reactive Power Setpoint of '+str(Q_pu)+'pu to Apply to Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus)))
+                    psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[_f,Qmax*Q_pu,Qmax*Q_pu,Qmax*Q_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+
+                psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+                if Q_pu == False:
+                    self.LOG.write('    P Setpoint Changed to '+str(Pmax*P_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+                else:
+                    self.LOG.write('    P and Q Setpoints Changed to '+str(Pmax*P_pu)+' & '+str(Qmax*Q_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+                
+                #Solving and Saving---------------
+                solved = self.Solve()
+                if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
+                self.LOG.write('    Case Solved OK')
+                
+                ierr = psspy.save(self.Case_New)
+                if ierr: self.LOG.write('   Could Not Save the Case: Run Ending'); return True
+                self.LOG.write('    Saved the Case')
+                
         self.LOG.write('All Machine Setpoints Applied')
         
         return False
@@ -529,18 +573,24 @@ class Master:
         psspy.run(0,flt_time,1,1,0) 
         
         #Apply Fault---------------
-        if fault_type == '3PHG': ierr = psspy.dist_branch_fault(flt_bus_2, flt_bus_1, flt_line_1_2_id, 3, self.bus_KV, [rs*zf_fraction,xs*zf_fraction])
+        # if fault_type == '3PHG': ierr = psspy.dist_3phase_bus_fault(flt_bus_1, 0, 3, 0.0, [rs*zf_fraction,xs*zf_fraction])#self.bus_KV, [rs*zf_fraction,xs*zf_fraction])
+        # if fault_type == '3PHG': ierr = psspy.dist_branch_fault(flt_bus_2, flt_bus_1, flt_line_1_2_id, 3, 0.0, [rs*zf_fraction,xs*zf_fraction])
         self.LOG.write('    Applied '+str(fault_type)+' Fault at Bus '+str(flt_bus_2)+' Using Fault Impedance of R='+str(rs*zf_fraction)+', X='+str(xs*zf_fraction)+' at '+str(flt_time)+'s')
-        
+        if fault_type == '3PHG': ierr = psspy.dist_bus_fault(flt_bus_1, 1, 0.0,[0.0,-2000000000000.0]) #self.bus_KV, [rs*zf_fraction,xs*zf_fraction])
+        # self.LOG.write('    Applied '+str(fault_type)+' Fault at Bus '+str(flt_bus_1)+' Using Fault Impedance of R='+str(rs*zf_fraction)+', X='+str(xs*zf_fraction)+' at '+str(flt_time)+'s')
+  
+  
         #Continue Run to Fault Clearance Time---------------
         psspy.run(0, flt_time+fault_duration,1,1,0)
-        
+        # psspy.run(0, flt_time+fault_duration,5000,3,0)
+
         #Clear Fault---------------
         if fault_type == '3PHG': ierr = psspy.dist_clear_fault()
         self.LOG.write('    Cleared Fault at '+str(flt_time+fault_duration)+'s')
         
         #Finish Run---------------
         psspy.run(0, run_time+ini_time,1,1,0)   
+        # psspy.run(0, run_time+ini_time,5000,7,0)   
         self.LOG.write('    Run Complete')
     
     def crtplt(self, outpath=None, show=True, outvrsn=0):
