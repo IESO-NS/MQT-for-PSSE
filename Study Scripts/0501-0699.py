@@ -270,6 +270,7 @@ class Master:
         flt_bus_3 = int(self.Case_Settings['Settings']['flt_bus_3'])
         flt_line_1_2_id = str(self.Case_Settings['Settings']['flt_line_1_2_id'])
         flt_line_2_3_id = str(self.Case_Settings['Settings']['flt_line_2_3_id'])
+        infinite_bus = int(self.Case_Settings['Settings']['infinite_bus'])
         
         scr = float(self.Study_Config[str(self.Study_Number)]['scr'])
         xr = float(self.Study_Config[str(self.Study_Number)]['xr'])
@@ -309,38 +310,121 @@ class Master:
         machine_ids = self.Case_Settings['Settings']['machine_ids'].split(',')
         
         P_pu = float(self.Study_Config[str(self.Study_Number)]['p_pu'])
-        Q_pu = float(self.Study_Config[str(self.Study_Number)]['q_pu'])
-        
         if P_pu > 1.0: P_pu = 1.0
-        if Q_pu > 1.0: Q_pu = 1.0
         
-        self.LOG.write('Setting Machine P and Q Values (Assumes Machine of Correct Type to Apply Q Setpoint):')
-        for indx, Machine_Bus in enumerate(machine_buses):
+        V_pu = False
+        Q_pu = False
         
-            ierr, Pmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'PMAX')
-            ierr, Qmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'QMAX')
-            if ierr: self.LOG.write('   Could Not Grab Qmax or Pmax Value From Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus))); return True
-                    
-            if float(self.Case_Settings['Settings']['enable_mvar_setting']):
-                new_mvar_set = self.Case_Settings['Settings']['new_mvar_set']
-                if 'pu' in new_mvar_set:
-                    Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'].replace('pu',''))
-                else:
-                    Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'])/Qmax
-                    
-                self.LOG.write('    Retreived Forced Reactive Power Setpoint of '+str(Q_pu)+'pu to Apply to Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus)))
+        try: # if both Q_pu and V_pu are specified in the ini file, Q_pu will be preferred
+            Q_pu = float(self.Study_Config[str(self.Study_Number)]['q_pu'])
+        except:
+            try:
+                V_pu = float(self.Study_Config[str(self.Study_Number)]['v_pu'])
+            except:
+                pass
                 
-            psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,Qmax*Q_pu,Qmax*Q_pu,Qmax*Q_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
-            self.LOG.write('    P and Q Setpoints Changed to '+str(Pmax*P_pu)+' & '+str(Qmax*Q_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+        if Q_pu != False:
+
+            if P_pu > 1.0: P_pu = 1.0
+            if Q_pu > 1.0: Q_pu = 1.0
             
-            #Solving and Saving---------------
-            solved = self.Solve()
-            if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
-            self.LOG.write('    Case Solved OK')
+            self.LOG.write('Setting Machine P and Q Values (Assumes Machine of Correct Type to Apply Q Setpoint):')
+            for indx, Machine_Bus in enumerate(machine_buses):
             
-            ierr = psspy.save(self.Case_New)
-            if ierr: self.LOG.write('   Could Not Save the Case: Run Ending'); return True
-            self.LOG.write('    Saved the Case')
+                ierr, Pmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'PMAX')
+                ierr, Qmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'QMAX')
+                if ierr: self.LOG.write('   Could Not Grab Qmax or Pmax Value From Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus))); return True
+                        
+                if float(self.Case_Settings['Settings']['enable_mvar_setting']):
+                    new_mvar_set = self.Case_Settings['Settings']['new_mvar_set']
+                    if 'pu' in new_mvar_set:
+                        Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'].replace('pu',''))
+                    else:
+                        Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'])/Qmax
+                        
+                    self.LOG.write('    Retreived Forced Reactive Power Setpoint of '+str(Q_pu)+'pu to Apply to Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus)))
+                    
+                psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,Qmax*Q_pu,Qmax*Q_pu,Qmax*Q_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+                self.LOG.write('    P and Q Setpoints Changed to '+str(Pmax*P_pu)+' & '+str(Qmax*Q_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+                
+                #Solving and Saving---------------
+                solved = self.Solve()
+                if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
+                self.LOG.write('    Case Solved OK')
+                
+                ierr = psspy.save(self.Case_New)
+                if ierr: self.LOG.write('   Could Not Save the Case: Run Ending'); return True
+                self.LOG.write('    Saved the Case')
+        
+        elif V_pu != False:
+
+            self.LOG.write('Setting Machine P and V (POI) Values:')
+            for indx, Machine_Bus in enumerate(machine_buses):
+            
+                ierr, Pmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'PMAX')
+                ierr, Qmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'QMAX')
+                if ierr: self.LOG.write('   Could Not Grab Qmax or Pmax Value From Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus))); return True
+                        
+                if float(self.Case_Settings['Settings']['enable_mvar_setting']):
+                    new_mvar_set = self.Case_Settings['Settings']['new_mvar_set']
+                    if 'pu' in new_mvar_set:
+                        Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'].replace('pu',''))
+                    else:
+                        Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'])/Qmax
+                        
+                    self.LOG.write('    Retreived Forced Reactive Power Setpoint of '+str(Q_pu)+'pu to Apply to Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus)))
+                    
+                psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+                self.LOG.write('    P Setpoint Changed to '+str(Pmax*P_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+                
+                psspy.plant_chng_4(infinite_bus, inode = 0, realar1 = V_pu)
+                self.LOG.write('    POI V Setpoint Changed to '+str(V_pu)+' at Bus '+str(int(infinite_bus)).strip())
+
+                #Solving and Saving---------------
+                solved = self.Solve()
+                if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
+                self.LOG.write('    Case Solved OK')
+                
+                ierr = psspy.save(self.Case_New)
+                if ierr: self.LOG.write('   Could Not Save the Case: Run Ending'); return True
+                self.LOG.write('    Saved the Case')
+        
+        else:
+
+            if P_pu > 1.0: P_pu = 1.0
+            if Q_pu > 1.0: Q_pu = 1.0
+            
+            self.LOG.write('Setting Machine P (Assumes Machine of Correct Type to Apply Q Setpoint):')
+            for indx, Machine_Bus in enumerate(machine_buses):
+            
+                ierr, Pmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'PMAX')
+                ierr, Qmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'QMAX')
+                if ierr: self.LOG.write('   Could Not Grab Qmax or Pmax Value From Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus))); return True
+                        
+                if float(self.Case_Settings['Settings']['enable_mvar_setting']):
+                    new_mvar_set = self.Case_Settings['Settings']['new_mvar_set']
+                    if 'pu' in new_mvar_set:
+                        Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'].replace('pu',''))
+                    else:
+                        Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'])/Qmax
+                        
+                    self.LOG.write('    Retreived Forced Reactive Power Setpoint of '+str(Q_pu)+'pu to Apply to Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus)))
+                    psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[_f,Qmax*Q_pu,Qmax*Q_pu,Qmax*Q_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+
+                psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+                if Q_pu == False:
+                    self.LOG.write('    P Setpoint Changed to '+str(Pmax*P_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+                else:
+                    self.LOG.write('    P and Q Setpoints Changed to '+str(Pmax*P_pu)+' & '+str(Qmax*Q_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+                
+                #Solving and Saving---------------
+                solved = self.Solve()
+                if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
+                self.LOG.write('    Case Solved OK')
+                
+                ierr = psspy.save(self.Case_New)
+                if ierr: self.LOG.write('   Could Not Save the Case: Run Ending'); return True
+                self.LOG.write('    Saved the Case')
         
         self.LOG.write('All Machine Setpoints Applied')
         
