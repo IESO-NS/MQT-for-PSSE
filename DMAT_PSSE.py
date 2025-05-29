@@ -176,31 +176,41 @@ class Master:
         
     def Dispatch_Studies(self):
         self.LOG.write('Dispatching Studies:')
-        
+        self.error_studies = []  # Optional: Store error studies for later use
+
         while len(self.completed_studies) < len(self.Studies):
-            
-            #Launch a Study if a Core is Available---------------
+
+            # Launch a Study if a Core is Available---------------
             if len(self.active_studies) < self.pool:
                 for Study in self.Studies:
                     if (not Study in self.completed_studies) and (not Study in self.active_studies):
                         self.active_studies.append(Study)
                         command_line_arguments = [self.python_location, self.Study_Details[Study]['SCRIPT'], Study, self.SAV, self.DYR, self.DLL_folder, self.Case_Settings_File, self.Study_Details[Study]['DIR'], self.DYR_ZINGEN]
                         self.Study_Details[Study]['PROCESS'] = subprocess.Popen(command_line_arguments)
-                        self.LOG.write( 'Launched Study '+str(Study)+' With Command Line Arguments: '+str(command_line_arguments), False)
+                        self.LOG.write('Launched Study '+str(Study)+' With Command Line Arguments: '+str(command_line_arguments), False)
                         break
-            
-            #Check if Any Studies Have Completed---------------
-            for Study in self.active_studies:
-                if not self.Study_Details[Study]['PROCESS'].poll() is None:
+
+            # Check if Any Studies Have Completed---------------
+            for Study in self.active_studies[:]:  # Iterate over a copy to allow removal
+                process = self.Study_Details[Study]['PROCESS']
+                if process.poll() is not None:
                     self.completed_studies.append(Study)
                     self.active_studies.remove(Study)
-                    self.LOG.write( 'Study '+str(Study)+' Marked as Complete')
-            
-            #Wait... i.e. Avoid Excessive Iterations---------------
+                    # Check the return code
+                    if process.returncode != 0:
+                        self.error_studies.append(Study)
+                        self.LOG.write('Study '+str(Study)+' Completed with ERROR (return code: '+str(process.returncode)+')')
+                    else:
+                        self.LOG.write('Study '+str(Study)+' Marked as Complete')
+
+            # Wait... i.e. Avoid Excessive Iterations---------------
             time.sleep(5)
+
+        if self.error_studies:
+            self.LOG.write('All Studies Completed. Errors in: ' + str(self.error_studies))
+        else:
+            self.LOG.write('All Studies Completed Successfully')
             
-        self.LOG.write( 'All Studies Completed')
-        
             
 if __name__ == '__main__':
     
