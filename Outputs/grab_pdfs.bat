@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 
-set "DEST=AllPDFs"
+set "DEST=_AllPDFs"
 if not exist "%DEST%" mkdir "%DEST%"
 
 REM Get the absolute path of the destination folder
