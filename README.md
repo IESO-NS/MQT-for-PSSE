@@ -9,5 +9,5 @@ This set of scripts modifies the AEMO DMAT base set with the following changes:
   - Includes a simple plotter (crtplt) which will generate pdfs for each test.
 
 Tips:
-  - For setting SCR of cases, ensure that scr_mva_base (in Settings.ini) is set to the MVA base of the test generator!
+  - For setting SCR of cases, ensure that scr_mva_base (in Settings.ini) is set to the MVA base of the test generator! (In the case of multiple generators, scr_mva_base should equal the total base MVA of the facility)
   - Ensure that the SMIB case contains a branch between the POI and the Grid Infinite Bus which can be edited by the script to set the proper fault level. 
