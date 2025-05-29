@@ -577,10 +577,16 @@ class Master:
         # Copy crtplt script into working directory
         copyfile(os.path.join(scriptPath,script_to_run), os.path.join(self.Outputs,script_to_run))
         
-        # Run subprocess for plotting using Python 3.7 (to avoid dyntool errors with 32-bit version of Python 3.7)
-        result = subprocess.run([python_executable, script_to_run], capture_output=True, text=True)
-        print(result.stdout)
-        print(result.stderr)
+        try:
+            # Run subprocess for plotting using Python 3.7 (to avoid dyntool errors with 32-bit version of Python 3.7)
+            result = subprocess.run([python_executable, script_to_run], capture_output=True, text=True)
+            print(result.stdout)
+            print(result.stderr)
+            if result.returncode != 0:
+                print("Plotting from outfile failed.\n")
+                sys.exit(1)
+        except:
+            raise 
     
 if __name__ == '__main__':
     

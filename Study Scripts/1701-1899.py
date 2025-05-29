@@ -188,8 +188,12 @@ class Master:
         
         self.LOG.write('Study '+str(self.Study_Number)+' Completed at '+str(datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
         
-        self.crtplt()
-
+        try:
+            self.crtplt()
+        except Exception as e:
+            print(f"Error in crtplt(): {e}", file=sys.stderr)
+            sys.exit(1)
+            
     def parse_list(self, s):
         if '\n' in s: s.replace('\n','')
         vals = list(constant_eval(self, s))
@@ -600,10 +604,16 @@ class Master:
         # Copy crtplt script into working directory
         copyfile(os.path.join(scriptPath,script_to_run), os.path.join(self.Outputs,script_to_run))
         
-        # Run subprocess for plotting using Python 3.7 (to avoid dyntool errors with 32-bit version of Python 3.7)
-        result = subprocess.run([python_executable, script_to_run], capture_output=True, text=True)
-        print(result.stdout)
-        print(result.stderr)
+        try:
+            # Run subprocess for plotting using Python 3.7 (to avoid dyntool errors with 32-bit version of Python 3.7)
+            result = subprocess.run([python_executable, script_to_run], capture_output=True, text=True)
+            print(result.stdout)
+            print(result.stderr)
+            if result.returncode != 0:
+                print("Plotting from outfile failed.\n")
+                sys.exit(1)
+        except:
+            raise 
     
 if __name__ == '__main__':
     
