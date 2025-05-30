@@ -180,19 +180,21 @@ class Master:
             self.NetFreqDependance = 1
     
         #Main functional code begin--------------------------------------
-        self.Initialise_Case()
-        
-        self.Channel_Setup()
+        try:
+            self.Initialise_Case()
+        except:
+            sys.exit(1)
+            
+        try:
+            self.Channel_Setup()
+        except:
+            sys.exit(2)
         
         self.Run_Study()
         
         self.LOG.write('Study '+str(self.Study_Number)+' Completed at '+str(datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
         
-        try:
-            self.crtplt()
-        except Exception as e:
-            print(f"Error in crtplt(): {e}", file=sys.stderr)
-            sys.exit(1)
+        self.crtplt()
             
     def parse_list(self, s):
         if '\n' in s: s.replace('\n','')
@@ -611,7 +613,7 @@ class Master:
             print(result.stderr)
             if result.returncode != 0:
                 print("Plotting from outfile failed.\n")
-                sys.exit(1)
+                sys.exit(3)
         except:
             raise 
     

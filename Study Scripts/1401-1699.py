@@ -179,9 +179,15 @@ class Master:
             self.NetFreqDependance = 1
     
         #Main functional code begin--------------------------------------
-        self.Initialise_Case()
-        
-        self.Channel_Setup()
+        try:
+            self.Initialise_Case()
+        except:
+            sys.exit(1)
+            
+        try:
+            self.Channel_Setup()
+        except:
+            sys.exit(2)
         
         ierr = self.Run_Study()
         if ierr:
@@ -624,7 +630,7 @@ class Master:
             print(result.stderr)
             if result.returncode != 0:
                 print("Plotting from outfile failed.\n")
-                sys.exit(1)
+                sys.exit(3)
         except:
             raise 
     
