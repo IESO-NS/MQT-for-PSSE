@@ -11,3 +11,8 @@ This set of scripts modifies the AEMO DMAT base set with the following changes:
 Tips:
   - For setting SCR of cases, ensure that scr_mva_base (in Settings.ini) is set to the MVA base of the test generator! (In the case of multiple generators, scr_mva_base should equal the total base MVA of the facility)
   - Ensure that the SMIB case contains a branch between the POI and the Grid Infinite Bus which can be edited by the script to set the proper fault level. 
+
+Error Codes:
+  1: Error in Case Initialization
+  2: Error in Channel Setup
+  3: Error in Creating Plots (often due to lack of outfile or empty outfile)
