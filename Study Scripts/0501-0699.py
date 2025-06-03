@@ -514,6 +514,8 @@ class Master:
             for Channel in Channels:
                 if str(Channel[2]) == 'USRMSC':
                     ierr, L = psspy.cctmind_msco(int(Channel[0]),'VAR')
+                elif str(Channel[1]) == 'USRBUS':
+                    ierr, L = psspy.cctmind_buso(int(Channel[0]),str(Channel[2]),'VAR')
                 else:
                     try:
                         ierr, L = psspy.mdlind(int(Channel[0]), str(Channel[1]), str(Channel[2]), 'VAR')
