@@ -1,3 +1,37 @@
+# comparison_plotter_MQT.py
+#
+# Used to plot two outfiles of the same name against each other on commons plots for direct comparison
+# Ensure working directory has tow subfolders with the outfiles to be compared, titled UDM and SLM
+#
+# r0 | June, 2025 | Initial script
+# r1 | June 10, 2025 | Added channel selector for MQT channels. Adjusted the grid to two pages of 2 x 2
+#
+
+#Define the plot grid per page
+num_row = 2
+num_col = 2
+
+#Define the outfile directories to compare
+directory1 = 'SLM'  # Directory for the STANDARD LIBRARY MODEL outfiles
+directory2 = 'UDM'  # Directory for the USER DEFINED MODEL outfiles
+
+#Define the extra channels to plot (Generator bus P, Q, V will always be plotted by default)
+extra_channels_to_plot = [
+'SYS FREQ DEVIATION_GRID',
+'POC_VOLTAGE',
+'P_POC',
+'Q_POC',
+'SYS FREQ DEVIATION',
+'SYS FREQ DEVIATION_POC', #in the 42xx tests, the above channel is named as such
+# 'POC_ANGLE_BUS_V',
+# 'POC_ANGLE',
+# 'GRID_VOLTAGE',
+]
+
+#Choose a plot to force onto the first page (along with Gen Bus V, P, Q)
+target_channel_name = 'SYS FREQ DEVIATION_GRID'
+
+
 import glob
 import os
 import psse35
@@ -14,12 +48,21 @@ def extract_xy(outfile, channel_key):
     return x, y
 
 def plot_two_traces(ax, x1, y1, x2, y2, title, ylabel, filename, channel_key):
-    ax.plot(x1, y1, label=f'{filename} (UDM)')
-    ax.plot(x2, y2, label=f'{filename} (SLM)')
+    if 'FREQ' in title:
+        new_y1 = [60*(item + 1) for item in y1]
+        new_y2 = [60*(item + 1) for item in y2]
+        ax.plot(x1, new_y1, label=f'{filename} ({directory1})')
+        ax.plot(x2, new_y2, label=f'{filename} ({directory2})')
+        ax.set_ylim(57,63)
+        title = title.replace("DEVIATION", "")
+    else:
+        ax.plot(x1, y1, label=f'{filename} ({directory1})')
+        ax.plot(x2, y2, label=f'{filename} ({directory2})')
     ax.set_title(f'{title} (Channel {channel_key})')
     ax.set_xlabel('Time (s)')
     ax.set_ylabel(ylabel)
     ax.legend()
+    ax.set_xlim(left=0)
 
 def doOverlay(dir1='.', dir2='other_directory', rows=2, cols=2):
     outfiles1 = glob.glob(os.path.join(dir1, '*.out'))
@@ -34,14 +77,28 @@ def doOverlay(dir1='.', dir2='other_directory', rows=2, cols=2):
         _, ch_id1 = chnfobj1.get_id()
         chnfobj2 = dyntools.CHNF(outfile2, outvrsn=0)
         all_plots = []
-        for key in ch_id1:
-            if key == 'time':  # Skip time channel
-                continue
+        
+        # Subprocess to set the fourth plot on first page
+        keys = list(ch_id1.keys())  # Convert keys to mutable list
+
+        # Identify your target channel (modify these lines)
+        target_key = next((k for k, name in ch_id1.items() if name == target_channel_name), None)
+
+        # Reorder keys if target found
+        if target_key and target_key in keys:
+            keys.remove(target_key)
+            keys.insert(4, target_key)  # Force as fourth plot (0-indexed position 3)
+
+        for key in keys:
+        # for key in ch_id1:
+            # if key == 'time' or int(key) > 3:  # Skip time channel
+                # continue
             channel_name = ch_id1[key]
-            x1, y1 = extract_xy(outfile1, key)
-            x2, y2 = extract_xy(outfile2, key)
-            if y1 is not None and y2 is not None:
-                all_plots.append((x1, y1, x2, y2, channel_name, 'Value', os.path.basename(outfile1), key))
+            if key in [1,2,3] or channel_name in extra_channels_to_plot:
+                x1, y1 = extract_xy(outfile1, key)
+                x2, y2 = extract_xy(outfile2, key)
+                if y1 is not None and y2 is not None:
+                    all_plots.append((x1, y1, x2, y2, channel_name, 'Value', os.path.basename(outfile1), key))
 
         # Skip if no valid plots for this file
         if not all_plots:
@@ -70,6 +127,4 @@ def doOverlay(dir1='.', dir2='other_directory', rows=2, cols=2):
                 plt.close(fig)
 
 if __name__ == '__main__':
-    dir1 = 'UDM'  # Directory for the USER DEFINED MODEL outfiles
-    dir2 = 'SLM'  # Directory for the STANDARD LIBRARY MODEL outfiles
-    doOverlay(dir1, dir2, rows=4, cols=3)  # Customize rows and cols
+    doOverlay(directory1, directory2, num_row, num_col)
