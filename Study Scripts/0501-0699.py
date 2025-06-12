@@ -156,7 +156,7 @@ class Master:
         ierr = self.Setup_Case()
         if ierr:
             self.LOG.write('PSSE Setup Failed. Ending Study...')
-            exit()
+            sys.exit(1)
         self.LOG.write('PSSE Setup Complete')
         
         self.chani = 1              #PSSE channel index
@@ -181,17 +181,17 @@ class Master:
         try:
             self.Initialise_Case()
         except:
-            sys.exit(1)
+            sys.exit(2)
             
         try:
             self.Channel_Setup()
         except:
-            sys.exit(2)
+            sys.exit(3)
                 
         ierr = self.Run_Study()
         if ierr:
             self.LOG.write('PSSE Run Failed. Ending Study...')
-            exit()      
+            sys.exit(4)      
         self.LOG.write('Study '+str(self.Study_Number)+' Completed at '+str(datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
         
         self.crtplt()
@@ -328,9 +328,9 @@ class Master:
                 V_pu = float(self.Study_Config[str(self.Study_Number)]['v_pu'])
             except:
                 pass
-                
-        if Q_pu != False:
-
+        
+        if Q_pu != False: #NOTE: if q_pu is specified as 0.0, this is treated as False by python code. The Q setpoint will be ignored. If Q=0 is desired, set q_pu=0.0001
+            
             if P_pu > 1.0: P_pu = 1.0
             if Q_pu > 1.0: Q_pu = 1.0
             
@@ -349,10 +349,23 @@ class Master:
                         Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'])/Qmax
                         
                     self.LOG.write('    Retreived Forced Reactive Power Setpoint of '+str(Q_pu)+'pu to Apply to Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus)))
+
+                psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+                self.LOG.write('    PPPP Setpoint Changed to '+str(Pmax*P_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+
+                #Solving and Saving---------------
+                solved = self.Solve()
+                if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
+                self.LOG.write('    Case Solved OK')
                     
-                psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,Qmax*Q_pu,Qmax*Q_pu,Qmax*Q_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
-                self.LOG.write('    P and Q Setpoints Changed to '+str(Pmax*P_pu)+' & '+str(Qmax*Q_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+                psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[_f,Qmax*Q_pu,Qmax*Q_pu,Qmax*Q_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+                self.LOG.write('    Q Setpoint Changed to '+str(Qmax*Q_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
                 
+                try:
+                    psspy.purgcapcurve(int(Machine_Bus),str(machine_ids[indx]).strip())
+                except:
+                    pass
+                    
                 #Solving and Saving---------------
                 solved = self.Solve()
                 if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
@@ -632,7 +645,7 @@ class Master:
             print(result.stderr)
             if result.returncode != 0:
                 print("Plotting from outfile failed.\n")
-                sys.exit(3)
+                sys.exit(5)
         except:
             raise 
  
