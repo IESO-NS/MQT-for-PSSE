@@ -19,6 +19,18 @@ num_rows = 4         # Number of rows in the grid (total plots per page = num_ro
 plot_markers = True
 orient = 'portait'
 
+f_scale = [57.0, 63.0]
+p_scale = [-50, 200]
+q_scale = [-250, 250]
+v_scale = [0.0, 1.5]
+
+p_multiplier = 100.0
+q_multiplier = 100.0
+
+p_keywords = ['PELEC', 'PREF']
+q_keywords = ['QELEC', 'QREF']
+
+
 def doPlot():
     outfiles = glob.glob('*.out')
 
@@ -45,15 +57,43 @@ def doPlot():
             if i==0:
                 continue
             channel_name = ch_id[key]
-            if 'freq' in channel_name.lower():
+            if ('freq' in channel_name.lower()) and 'f_scale' in globals():
                 # Frequency channel: plot (1+v)*60 and set yscale
                 optnchn[i] = {
                     'chns': [key],
                     'title': channel_name,
                     'ylabel': 'Hz',
-                    'yscale': [57, 63],
+                    'yscale': f_scale,
                 }
                 optnchn[i]['chns'].append('(1+v)*60')
+            # elif ('pelec' in channel_name.lower()) and 'p_scale' in globals():
+            elif any(keyword.lower() in channel_name.lower() for keyword in p_keywords) and 'p_scale' in globals():                
+                # Power channel: plot p*100 and set yscale
+                optnchn[i] = {
+                    'chns': [key],
+                    'title': channel_name,
+                    'ylabel': 'MW',
+                    'yscale': p_scale,
+                }
+                optnchn[i]['chns'].append('v*'+str(p_multiplier))
+            # elif ('qelec' in channel_name.lower()) and 'q_scale' in globals():
+            elif any(keyword.lower() in channel_name.lower() for keyword in q_keywords) and 'p_scale' in globals():                
+                # Reactive Power channel: plot q*100 and set yscale
+                optnchn[i] = {
+                    'chns': [key],
+                    'title': channel_name,
+                    'ylabel': 'MVAR',
+                    'yscale': q_scale,
+                }
+                optnchn[i]['chns'].append('v*'+str(q_multiplier))
+            elif ('voltage' in channel_name.lower()) and 'v_scale' in globals():
+                # Voltage channel: plot v and set yscale
+                optnchn[i] = {
+                    'chns': [key],
+                    'title': channel_name,
+                    'ylabel': 'pu',
+                    'yscale': v_scale,
+                }
             else:
                 # All other channels
                 optnchn[i] = {
