@@ -1,7 +1,7 @@
 # comparison_plotter_MQT.py
 #
 # Used to plot two outfiles of the same name against each other on commons plots for direct comparison
-# Ensure working directory has tow subfolders with the outfiles to be compared, titled UDM and SLM
+# Ensure working directory has two subfolders with the outfiles to be compared, titled UDM and SLM
 #
 # r0 | June, 2025 | Initial script
 # r1 | June 10, 2025 | Added channel selector for MQT channels. Adjusted the grid to two pages of 2 x 2
