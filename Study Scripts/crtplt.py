@@ -29,7 +29,7 @@ q_multiplier = 100.0
 
 p_keywords = ['PELEC', 'PREF']
 q_keywords = ['QELEC', 'QREF']
-
+v_keywords = ['VOLTAGE']
 
 def doPlot():
     outfiles = glob.glob('*.out')
@@ -57,6 +57,7 @@ def doPlot():
             if i==0:
                 continue
             channel_name = ch_id[key]
+            
             if ('freq' in channel_name.lower()) and 'f_scale' in globals():
                 # Frequency channel: plot (1+v)*60 and set yscale
                 optnchn[i] = {
@@ -66,9 +67,9 @@ def doPlot():
                     'yscale': f_scale,
                 }
                 optnchn[i]['chns'].append('(1+v)*60')
-            # elif ('pelec' in channel_name.lower()) and 'p_scale' in globals():
+                
             elif any(keyword.lower() in channel_name.lower() for keyword in p_keywords) and 'p_scale' in globals():                
-                # Power channel: plot p*100 and set yscale
+                # Power channel: plot p*multiplier and set yscale
                 optnchn[i] = {
                     'chns': [key],
                     'title': channel_name,
@@ -76,9 +77,9 @@ def doPlot():
                     'yscale': p_scale,
                 }
                 optnchn[i]['chns'].append('v*'+str(p_multiplier))
-            # elif ('qelec' in channel_name.lower()) and 'q_scale' in globals():
-            elif any(keyword.lower() in channel_name.lower() for keyword in q_keywords) and 'p_scale' in globals():                
-                # Reactive Power channel: plot q*100 and set yscale
+                
+            elif any(keyword.lower() in channel_name.lower() for keyword in q_keywords) and 'q_scale' in globals():                
+                # Reactive Power channel: plot q*multiplier and set yscale
                 optnchn[i] = {
                     'chns': [key],
                     'title': channel_name,
@@ -86,7 +87,8 @@ def doPlot():
                     'yscale': q_scale,
                 }
                 optnchn[i]['chns'].append('v*'+str(q_multiplier))
-            elif ('voltage' in channel_name.lower()) and 'v_scale' in globals():
+                
+            elif any(keyword.lower() in channel_name.lower() for keyword in v_keywords) and 'v_scale' in globals():                
                 # Voltage channel: plot v and set yscale
                 optnchn[i] = {
                     'chns': [key],
@@ -94,6 +96,7 @@ def doPlot():
                     'ylabel': 'pu',
                     'yscale': v_scale,
                 }
+                
             else:
                 # All other channels
                 optnchn[i] = {
