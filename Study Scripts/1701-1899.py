@@ -325,6 +325,16 @@ class Master:
         
         V_pu = False
         Q_pu = False
+        Gen_V_pu = False
+        
+        try:
+            Gen_V_pu = float(self.Study_Config[str(self.Study_Number)]['gen_v_pu'])
+            self.LOG.write('Setting generator voltage setpoint (all generator models to same setpoint):')
+            for indx, Machine_Bus in enumerate(machine_buses):
+                psspy.plant_chng_4(int(Machine_Bus), inode = 0, realar1 = Gen_V_pu)
+                self.LOG.write('    Generator V Setpoint Changed to '+str(Gen_V_pu)+' at Bus '+str(int(Machine_Bus)).strip())
+        except:
+            pass
         
         try: # if both Q_pu and V_pu are specified in the ini file, Q_pu will be preferred
             Q_pu = float(self.Study_Config[str(self.Study_Number)]['q_pu'])
