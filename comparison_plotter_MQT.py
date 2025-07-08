@@ -5,6 +5,7 @@
 #
 # r0 | June, 2025 | Initial script
 # r1 | June 10, 2025 | Added channel selector for MQT channels. Adjusted the grid to two pages of 2 x 2
+# r2 | July 8, 2025 | Added function for fixed y-axis scales depending on type of plot (f, p, q, v)
 #
 
 #Define the plot grid per page
@@ -31,6 +32,20 @@ extra_channels_to_plot = [
 #Choose a plot to force onto the first page (along with Gen Bus V, P, Q)
 target_channel_name = 'SYS FREQ DEVIATION_GRID'
 
+#Define the y-axis range. Comment out a line to use auto-adjusting y-axis.
+# f_scale = [57.0, 63.0]
+# p_scale = [-50, 200]
+# q_scale = [-250, 250]
+# v_scale = [0.0, 1.5]
+
+p_keywords = ['PELEC', 'PREF']
+q_keywords = ['QELEC', 'QREF']
+v_keywords = ['VOLTAGE']
+f_keywords = ['FREQ']
+
+p_multiplier = 100.0
+q_multiplier = 100.0
+
 
 import glob
 import os
@@ -48,16 +63,39 @@ def extract_xy(outfile, channel_key):
     return x, y
 
 def plot_two_traces(ax, x1, y1, x2, y2, title, ylabel, filename, channel_key):
-    if 'FREQ' in title:
+    if any(keyword.lower() in title.lower() for keyword in f_keywords) and 'f_scale' in globals():
+    # if 'FREQ' in title:
         new_y1 = [60*(item + 1) for item in y1]
         new_y2 = [60*(item + 1) for item in y2]
         ax.plot(x1, new_y1, label=f'{filename} ({directory1})')
         ax.plot(x2, new_y2, label=f'{filename} ({directory2})')
-        ax.set_ylim(57,63)
+        # ax.set_ylim(57,63)
+        ax.set_ylim(f_scale[0],f_scale[1])
         title = title.replace("DEVIATION", "")
+    
+    elif any(keyword.lower() in title.lower() for keyword in p_keywords) and 'p_scale' in globals():                
+        new_y1 = [p_multiplier*item for item in y1]
+        new_y2 = [p_multiplier*item for item in y2]
+        ax.plot(x1, new_y1, label=f'{filename} ({directory1})')
+        ax.plot(x2, new_y2, label=f'{filename} ({directory2})')
+        ax.set_ylim(p_scale[0],p_scale[1])
+        
+    elif any(keyword.lower() in title.lower() for keyword in q_keywords) and 'q_scale' in globals():                
+        new_y1 = [q_multiplier*item for item in y1]
+        new_y2 = [q_multiplier*item for item in y2]
+        ax.plot(x1, new_y1, label=f'{filename} ({directory1})')
+        ax.plot(x2, new_y2, label=f'{filename} ({directory2})')
+        ax.set_ylim(q_scale[0],q_scale[1])
+
+    elif any(keyword.lower() in title.lower() for keyword in v_keywords) and 'v_scale' in globals():                
+        ax.plot(x1, y1, label=f'{filename} ({directory1})')
+        ax.plot(x2, y2, label=f'{filename} ({directory2})')
+        ax.set_ylim(v_scale[0],v_scale[1])
+        
     else:
         ax.plot(x1, y1, label=f'{filename} ({directory1})')
         ax.plot(x2, y2, label=f'{filename} ({directory2})')
+        
     ax.set_title(f'{title} (Channel {channel_key})')
     ax.set_xlabel('Time (s)')
     ax.set_ylabel(ylabel)
