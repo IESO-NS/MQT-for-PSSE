@@ -1,3 +1,15 @@
+"""
+---------------------------------------------------------------------------------------------------
+Acknowledgments:
+
+This script is based on the original PSSE DMAT Scripts (v1.0) by Elliott Kuhlmann of AEMO.
+
+Modifications were made by NSPI staff to enable compatibility with PSSE version 35.  Test names were 
+changed to align with the NSPI Model Quality Testing process outlined in NSPI-TPR-014-3. Various 
+changes to the python test scripts were made to align more directly with NSPI test practices.
+----------------------------------------------------------------------------------------------------
+
+"""
 
 """
 
