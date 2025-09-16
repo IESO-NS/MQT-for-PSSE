@@ -185,7 +185,13 @@ class Master:
                 for Study in self.Studies:
                     if (not Study in self.completed_studies) and (not Study in self.active_studies):
                         self.active_studies.append(Study)
+                        print(self.python_location, self.Study_Details[Study]['SCRIPT'], Study, self.SAV, self.DYR, self.DLL_folder, self.Case_Settings_File, self.Study_Details[Study]['DIR'], self.DYR_ZINGEN)
                         command_line_arguments = [self.python_location, self.Study_Details[Study]['SCRIPT'], Study, self.SAV, self.DYR, self.DLL_folder, self.Case_Settings_File, self.Study_Details[Study]['DIR'], self.DYR_ZINGEN]
+                        print("\r\n\r\n")
+                        print("     @@@@@@@@@@@@@@@@@@")
+                        print(command_line_arguments)
+                        print("     @@@@@@@@@@@@@@@@@@")
+                        print("\r\n\r\n")
                         self.Study_Details[Study]['PROCESS'] = subprocess.Popen(command_line_arguments)
                         self.LOG.write('Launched Study '+str(Study)+' With Command Line Arguments: '+str(command_line_arguments), False)
                         break
