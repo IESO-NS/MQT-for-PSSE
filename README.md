@@ -1,5 +1,5 @@
 # MQT-for-PSSE
-Model Quality Testing (MQT) for PSSE is based on the open-source AEMO PSSE_DMAT scripts, modified for use with Nova Scotia Power Model Quality Testing standards.  
+Model Quality Testing (MQT) for PSSE is based on the open-source AEMO PSSE_DMAT scripts, modified for use with Nova Scotia Power Model Quality Testing standards. There may be errors and users outside of Nova Scotia Power will take all responsibility for their use. NSPI and its employees are not held responsible.
 
 This set of scripts modifies the AEMO DMAT base set with the following changes:
   - Replaces the test naming convention to align with NSPI-TPR-014-1 Model Quality Testing.
