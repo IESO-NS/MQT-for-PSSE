@@ -1,0 +1,35 @@
+----------------------------------------------------------------
+Study Name: <20250924-140717_Study>
+Studies: <['0101', '0102', '0103', '0104']>
+Study Scripts Directory: <C:\Users\aj398\Desktop\MQT-for-PSSE\Study Scripts\>
+Study Scripts: <['C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\0000-0199.py', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\0501-0699.py', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\0701-0799.py', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\1001-1099.py', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\1401-1699.py', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\1701-3299.py', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\4001-4299.py', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\crtplt.py']>
+Number of Cores: <19>
+Python Executable Location: <C:\Program Files\Python37\python.exe>
+Output Directory: <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\>
+Settings Config: <C:\Users\aj398\Desktop\MQT-for-PSSE\Settings.ini>
+PSSE Case Directory: <C:\Users\aj398\Desktop\MQT-for-PSSE\Case\>
+PSSE Case: <C:\Users\aj398\Desktop\MQT-for-PSSE\Case\WindFarm_Generic.sav>
+PSSE DYR: <C:\Users\aj398\Desktop\MQT-for-PSSE\Case\WindFarm_Generic.dyr>
+PSSE ZINGEN DYR: <C:\Users\aj398\Desktop\MQT-for-PSSE\Case\WindFarm_Generic_ZINGEN.dyr>
+PSSE DLL Folder: <C:\Users\aj398\Desktop\MQT-for-PSSE\Case\>
+Start Time: <2025-09-24 14:07:17>
+----------------------------------------------------------------
+
+Variable Setup Complete
+Creating Study Output Folders:
+    Created Folder For Study 0101 <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0101\>
+    Created Folder For Study 0102 <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0102\>
+    Created Folder For Study 0103 <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\>
+    Created Folder For Study 0104 <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0104\>
+    Study Output Folders Creation Complete
+Dispatching Studies:
+Launched Study 0101 With Command Line Arguments: ['C:\\Program Files\\Python37\\python.exe', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\0000-0199.py', '0101', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic.sav', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic.dyr', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Settings.ini', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Outputs\\20250924-140717_0101\\', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic_ZINGEN.dyr']
+Launched Study 0102 With Command Line Arguments: ['C:\\Program Files\\Python37\\python.exe', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\0000-0199.py', '0102', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic.sav', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic.dyr', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Settings.ini', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Outputs\\20250924-140717_0102\\', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic_ZINGEN.dyr']
+Launched Study 0103 With Command Line Arguments: ['C:\\Program Files\\Python37\\python.exe', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\0000-0199.py', '0103', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic.sav', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic.dyr', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Settings.ini', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Outputs\\20250924-140717_0103\\', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic_ZINGEN.dyr']
+Launched Study 0104 With Command Line Arguments: ['C:\\Program Files\\Python37\\python.exe', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Study Scripts\\0000-0199.py', '0104', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic.sav', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic.dyr', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Settings.ini', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Outputs\\20250924-140717_0104\\', 'C:\\Users\\aj398\\Desktop\\MQT-for-PSSE\\Case\\WindFarm_Generic_ZINGEN.dyr']
+Study 0101 Marked as Complete
+Study 0102 Marked as Complete
+Study 0103 Marked as Complete
+Study 0104 Marked as Complete
+All Studies Completed Successfully
+Study 20250924-140717_Study Completed at 2025-09-24 14:08:07

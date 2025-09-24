@@ -1,0 +1,63 @@
+----------------------------------------------------------------
+Study Name: <Flat Run and Ring Down tests>
+Study Number: <0103>
+Output Directory: <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\>
+Study Config: <C:\Users\aj398\Desktop\MQT-for-PSSE\Study Scripts\0000-0199.ini>
+Settings Config: <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\Settings.ini>
+PSSE Case: <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\WindFarm_Generic.sav>
+PSSE DYR: <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\WindFarm_Generic.dyr>
+PSSE DLLs: <[]>
+PSSE Out File: <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\0103.out>
+Start Time: <2025-09-24 14:07:27>
+----------------------------------------------------------------
+
+Variable Setup Complete
+PSSE Imported
+PSSE Case Loaded
+Report Files Created:
+    <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\Progress.DAT>
+    <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\Alert.DAT>
+    <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\Report.DAT>
+Case Solved OK
+Saved the Case
+Using ZBASE = 1209.2367386672738 and BUSKV = 347.7408142089844, Applying a Network Impedance of R = 0.004975185951049946pu and X = 0.04975185951049946pu
+Updated Lines 400-500 & 500-999 With Network Impedance Rs=6.016177633710876, Xs=60.161776337108755
+Case Solved OK
+Saved the Case
+Setting Machine P (Assumes Machine of Correct Type to Apply Q Setpoint):
+    P Setpoint Changed to 100.0 in Machine 1 at Bus 100
+    Case Solved OK
+    Saved the Case
+    P Setpoint Changed to 100.0 in Machine 1 at Bus 101
+    Case Solved OK
+    Saved the Case
+All Machine Setpoints Applied
+PSSE Setup Complete
+PSSE Case Initialisation:
+    Converter Loads and Generators
+    Ordered and Factorised
+    Loaded DYR <C:\Users\aj398\Desktop\MQT-for-PSSE\Outputs\20250924-140717_0103\WindFarm_Generic.dyr>
+    Set Simulation Parameters:
+        Iterations: 250
+        Acceleration Factor: 0.2
+        Tolerance: 0.0001
+        Timestep: 0.004167
+        Frequency Filter: 0.033333
+        Network Frquency Dependance: 0
+    Set Relative Machine Angle to Machine at Bus 100, ID 1
+    PSSE Case Initialisation Complete
+Setting Up Output Channels:
+    Setup PQV Channels for Machine at Bus 100, ID 1
+    Setup PQV Channels for Machine at Bus  101, ID  1
+    Setup VAR Channel L+0 for Machine WELEC Model at Bus 100, ID 1
+    Setup VAR Channel L+15 for Machine WELEC Model at Bus 100, ID 1
+    Setup VAR Channel L+16 for Machine WELEC Model at Bus 100, ID 1
+    Setup PQV, Frequency and Angle Channels Using POC Bus, From Bus, and To Bus: 400, 400, 500
+    Setup Voltage and Frequency Channels Using Infinite Bus: 999
+    Channel Setup Complete
+Running Dynamic Study:
+    Beginning Dynamic Run of 60.0s + Additional Initialisation Time of 0.0s
+    Applied 3PHG Fault at Bus 500 Using Fault Impedance of R=0.0, X=0.0 at 1.0s
+    Cleared Fault at 1.15s
+    Run Complete
+Study 0103 Completed at 2025-09-24 14:07:39

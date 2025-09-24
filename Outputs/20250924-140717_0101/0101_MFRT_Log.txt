@@ -1,0 +1,2 @@
+zf_fraction, fault_duration, fault_wait
+100.0, 0.0001, 0.01
