@@ -96,11 +96,11 @@ class Master:
 
         #Subprocess Management Variables-------------------------------------------------
         if str(self.Case_Settings['Settings']['psse_ver']) == '35':
-            self.python_location = r"C:\Program Files\Python37\python.exe"
+            self.python_location = "-3.11" #PSSE version 35 requires a 64-bit version of python 3 installed. If unsure, check cmd with py -0p
         elif str(self.Case_Settings['Settings']['psse_ver']) == '34':
-            self.python_location = r"C:\Program Files (x86)\Python37-32\python.exe"
+            self.python_location = "-3.7-32" #PSSE version 34 requires version 3.7 (32-bit version) specifically
         else:
-            self.python_location = r"C:\Python27\python.exe"
+            self.python_location = "-2.7"
         self.study_scripts_location = os.path.join(self.location, 'Study Scripts\\')
         self.study_scripts = glob.glob(os.path.join(self.study_scripts_location,'*.py'))
         self.pool = int(cpu_count()-1)
@@ -198,7 +198,7 @@ class Master:
                     if (not Study in self.completed_studies) and (not Study in self.active_studies):
                         self.active_studies.append(Study)
                         print(self.python_location, self.Study_Details[Study]['SCRIPT'], Study, self.SAV, self.DYR, self.DLL_folder, self.Case_Settings_File, self.Study_Details[Study]['DIR'], self.DYR_ZINGEN)
-                        command_line_arguments = [self.python_location, self.Study_Details[Study]['SCRIPT'], Study, self.SAV, self.DYR, self.DLL_folder, self.Case_Settings_File, self.Study_Details[Study]['DIR'], self.DYR_ZINGEN]
+                        command_line_arguments = ["py", self.python_location, self.Study_Details[Study]['SCRIPT'], Study, self.SAV, self.DYR, self.DLL_folder, self.Case_Settings_File, self.Study_Details[Study]['DIR'], self.DYR_ZINGEN]
                         print("\r\n\r\n")
                         print("     @@@@@@@@@@@@@@@@@@")
                         print(command_line_arguments)
