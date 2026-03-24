@@ -19,3 +19,8 @@ Error Codes:
   - 3: Error in Channel Setup
   - 4: Error in Running Study
   - 5: Error in Creating Plots (often due to lack of outfile or empty outfile)
+
+Requirements:
+ - Python 3.7 (32-bit)
+ - Python 3.11 (64-bit)
+ - PSSE 34 or PSSE 35
