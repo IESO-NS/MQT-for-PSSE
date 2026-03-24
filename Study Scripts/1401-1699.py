@@ -642,8 +642,7 @@ class Master:
 
         import subprocess
 
-        # Use the full path to the desired Python version if needed
-        python_executable = "C:\\Program Files\Python37\python.exe"  # Or the full path, e.g., "/usr/bin/python3.8"
+        python_version = "-3.11" #Plotting requires a 64-bit version of python 3 installed. If unsure, check cmd with py -0p
         scriptPath = os.path.dirname(os.path.abspath(__file__))
         script_to_run = "crtplt.py"
         
@@ -651,8 +650,8 @@ class Master:
         copyfile(os.path.join(scriptPath,script_to_run), os.path.join(self.Outputs,script_to_run))
         
         try:
-            # Run subprocess for plotting using Python 3.7 (to avoid dyntool errors with 32-bit version of Python 3.7)
-            result = subprocess.run([python_executable, script_to_run], capture_output=True, text=True)
+            # Run subprocess for plotting. Avoid using 32-bit versions due to dyntool errors with 32-bit version of Python 3.7
+            result = subprocess.run(["py", python_version, script_to_run], capture_output=True, text=True)
             print(result.stdout)
             print(result.stderr)
             if result.returncode != 0:
