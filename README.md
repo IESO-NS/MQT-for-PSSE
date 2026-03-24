@@ -21,6 +21,6 @@ Error Codes:
   - 5: Error in Creating Plots (often due to lack of outfile or empty outfile)
 
 Requirements:
- - Python 3.7 (32-bit)
- - Python 3.11 (64-bit)
+ - Python 3.7 (32-bit) for PSSE 34
+ - Python 3.11 (64-bit) for PSSE 35 and plotting script
  - PSSE 34 or PSSE 35
