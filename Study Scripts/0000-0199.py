@@ -698,7 +698,7 @@ class Master:
             print(result.stderr)
             if result.returncode != 0:
                 print("Plotting from outfile failed.\n")
-                sys.exit(3)
+                sys.exit(5)
         except:
             raise 
     
