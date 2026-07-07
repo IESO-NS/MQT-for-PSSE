@@ -53,6 +53,7 @@ import os, sys, time, math, glob, random
 from shutil import copyfile
 from datetime import datetime
 from configparser import ConfigParser
+import addchans
         
 dir_path = os.path.dirname(os.path.realpath(__file__))
 os.chdir(dir_path)
@@ -196,7 +197,8 @@ class Master:
             sys.exit(2)
         
         try:
-            self.Channel_Setup()
+            #self.Channel_Setup()
+            self.chani = addchans.addChans(self.Case_Settings, self.LOG, self.chani)
         except:
             sys.exit(3)
         
@@ -512,6 +514,7 @@ class Master:
         
         self.LOG.write('    PSSE Case Initialisation Complete')
     
+	# Not used in this module anymore, see external addchans.py instead
     def Channel_Setup(self):
         self.LOG.write('Setting Up Output Channels:')
         
