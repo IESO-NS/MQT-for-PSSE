@@ -261,8 +261,17 @@ class Master:
         blown_up = psspy.solved()   
         if blown_up != 0: return False
         return True
-    
+
+    def getFlow(self, ibus, jbus, ickt):
+        ierr, flow          = psspy.brnflo( ibus    = ibus,
+                                            jbus    = jbus,
+                                            ickt    = ickt
+                                            )
+        return flow
+
     def Setup_Case(self):
+        bPreposition = 1
+
         #Applying PSSE Settings---------------
         psspy.throwPsseExceptions = True
         psspy.base_frequency(60.0)
@@ -298,6 +307,12 @@ class Master:
         flt_line_2_3_id = str(self.Case_Settings['Settings']['flt_line_2_3_id'])
         infinite_bus = int(self.Case_Settings['Settings']['infinite_bus'])
         poi_bus = int(self.Case_Settings['Settings']['poi_bus'])
+        infBusMachId = "1"                      # assumes infinite machine id is 1, fix later
+        
+        poc_bus         = int(self.Case_Settings['Settings']['poc_bus'])
+        poc_fr_bus      = int(self.Case_Settings['Settings']['poc_fr_bus'])
+        poc_to_bus      = int(self.Case_Settings['Settings']['poc_to_bus'])
+        fr_to_line_id   = str(self.Case_Settings['Settings']['fr_to_line_id'])
         
         scr = float(self.Study_Config[str(self.Study_Number)]['scr'])
         xr = float(self.Study_Config[str(self.Study_Number)]['xr'])
@@ -359,6 +374,7 @@ class Master:
             if Q_pu > 1.0: Q_pu = 1.0
             
             self.LOG.write('Setting Machine P and Q Values (Assumes Machine of Correct Type to Apply Q Setpoint):')
+            self.LOG.write('    Q_pu: ' + str(Q_pu))
             for indx, Machine_Bus in enumerate(machine_buses):
             
                 ierr, Pmax = psspy.macdat(int(Machine_Bus), str(machine_ids[indx]).strip(), 'PMAX')
@@ -373,7 +389,7 @@ class Master:
                         Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'])/Qmax
                         
                     self.LOG.write('    Retreived Forced Reactive Power Setpoint of '+str(Q_pu)+'pu to Apply to Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus)))
-                    
+
                 psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
                 self.LOG.write('    P Setpoint Changed to '+str(Pmax*P_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
 
@@ -381,14 +397,117 @@ class Master:
                 solved = self.Solve()
                 if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
                 self.LOG.write('    Case Solved OK')
-                    
-                psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[_f,Qmax*Q_pu,Qmax*Q_pu,Qmax*Q_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
-                self.LOG.write('    Q Setpoint Changed to '+str(Qmax*Q_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
+
+                #psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[_f,Qmax*Q_pu,Qmax*Q_pu,Qmax*Q_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
+                #self.LOG.write('    Q Setpoint Changed to '+str(Qmax*Q_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
                 
                 try:
                     psspy.purgcapcurve(int(Machine_Bus),str(machine_ids[indx]).strip())
                 except:
                     pass
+                
+                if(bPreposition):
+                    # Start of New code
+                    self.LOG.write(f"    Initial case reactive power adjustment required.")
+                    dbQ         = 0.001     # reactive power deadband
+                    dbV         = 0.001     # bus voltage deadband
+                    itrLim      = 500       # iteration limit
+                    itrStep     = 0         # iteration counter
+                    vStepSize   = 0.001     # plant voltage setpoint size
+                    vStepsMag   = +1        # positive or negative setpoint step direction
+                    
+                    machine_buses = self.Case_Settings['Settings']['machine_buses'].split(',')
+                    machine_ids = self.Case_Settings['Settings']['machine_ids'].split(',')
+
+                    # Get PCO voltage, active/reactive flow
+                    ierr, pcoVoltagePU  = psspy.busdat( ibus    = poc_bus,
+                                                        string  = "PU"
+                                                        )
+                    pcoFlow = self.getFlow( ibus    = poc_fr_bus,
+                                            jbus    = poc_to_bus,
+                                            ickt    = fr_to_line_id
+                                            )
+
+                    self.LOG.write(f"    Retrieved PCO values:")
+                    self.LOG.write(f"        Voltage: {pcoVoltagePU:.3f}")
+                    self.LOG.write(f"        MW/MVAR: {pcoFlow.real:.2f} +j{pcoFlow.imag:.2f}")
+
+                    qFlowDiff = Q_pu - pcoFlow.imag
+
+                    # Check if adjustments are required based on Q_pu and PCO bus measurements
+                    if( abs(qFlowDiff) > dbQ):
+                        # Determine if reactive supply or absorbtion is required
+                        
+                        # Increase plant Q, we are exporting excessive VARs
+                        if((qFlowDiff) < dbQ):
+                            vStepsMag = +1.0
+                        else:
+                        # Decrease plant Q, we are absorbing excessive  VARs
+                            vStepsMag = -1.0
+
+                        self.LOG.write(f"        Making adjustments due to {qFlowDiff:.2f}")
+                        self.LOG.write(f"        Infinite bus machine vsched magnitude: {vStepsMag:.0f}")
+                            
+                        vSteps = vStepSize * vStepsMag
+                        
+
+                        while( (abs(qFlowDiff) > dbQ) and (itrStep < itrLim) ):
+
+                            # Get infinite bus machine vsched
+                            ierr, machVset = psspy.macdat(  ibus    = infinite_bus,
+                                                            id      = infBusMachId,
+                                                            string  = "VSCHED"
+                                                            )
+                            
+                            vSched = machVset * (1.0 + vSteps)
+                            if(1):
+                                ierr = psspy.plant_chng_4(  ibus    = infinite_bus,
+                                                            inode   = 0,
+                                                            realar1 = vSched
+                                                            )
+                                                        
+                            ierr, qGen = psspy.macdat(  ibus    = infinite_bus,
+                                                        id      = infBusMachId,
+                                                        string  = "Q"
+                                                        )
+                            #print(f"        Inf machine qgen {qGen:.3f}")
+                            #print(f"        Adjusting plant vsched from {machVset:.3f} to {vSched:.3f}")
+                            
+                            solved = self.Solve()
+                            #print(f"        Solved code: {solved}")
+                            if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
+                            
+                            # Collect updated PCO values
+                            ierr, pcoVoltagePU  = psspy.busdat( ibus    = poc_bus,
+                                                                string  = "PU"
+                                                                )
+                            ierr, pcoFlow       = psspy.brnflo( ibus    = poc_fr_bus,
+                                                                jbus    = poc_to_bus,
+                                                                ickt    = fr_to_line_id
+                                                                )
+                            ierr, qGen = psspy.macdat(  ibus    = infinite_bus,
+                                                        id      = infBusMachId,
+                                                        string  = "Q"
+                                                        )
+                            qFlowDiff = Q_pu - (pcoFlow.imag / 100)
+
+                            itrStep = itrStep + 1
+
+                        ierr, pcoVoltagePU  = psspy.busdat( ibus    = poc_bus,
+                                                            string  = "PU"
+                                                            )
+
+                        ierr, qGen = psspy.macdat(  ibus    = infinite_bus,
+                                                    id      = infBusMachId,
+                                                    string  = "Q"
+                                                    )
+
+                        self.LOG.write(f"   Case adjustment complete after {itrStep} iterations")
+                        self.LOG.write(f"       Infinitite machine reactive power: {qGen:.3f} PCO reactive power difference: {qFlowDiff:.3f}")
+                        self.LOG.write(f"       PCO Voltage: {pcoVoltagePU:.3f}")
+                        self.LOG.write(f"       PCO MW/MVAR: {pcoFlow.real:.2f} +j{pcoFlow.imag:.2f}")
+
+                # End of new code
                     
                 #Solving and Saving---------------
                 solved = self.Solve()
@@ -416,7 +535,7 @@ class Master:
                         Q_pu = float(self.Case_Settings['Settings']['new_mvar_set'])/Qmax
                         
                     self.LOG.write('    Retreived Forced Reactive Power Setpoint of '+str(Q_pu)+'pu to Apply to Machine '+str(machine_ids[indx])+' at Bus '+str(int(Machine_Bus)))
-                    
+
                 psspy.machine_chng_2(int(Machine_Bus),str(machine_ids[indx]).strip(),[_i,_i,_i,_i,_i,_i],[Pmax*P_pu,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f,_f])
                 self.LOG.write('    P Setpoint Changed to '+str(Pmax*P_pu)+' in Machine '+str(machine_ids[indx]).strip()+' at Bus '+str(int(Machine_Bus)).strip())
                 
@@ -485,6 +604,13 @@ class Master:
                 solved = self.Solve()
                 if not solved: self.LOG.write(' Case Blown-Up: Run Ending'); return True
                 self.LOG.write('    Case Solved OK')
+                
+                pcoFlow = self.getFlow( ibus    = poc_fr_bus,
+                                        jbus    = poc_to_bus,
+                                        ickt    = fr_to_line_id
+                                        )
+                
+                self.LOG.write(f'    PCO flow: {pcoFlow.real:.2f} MW, {pcoFlow.imag:.2f} MVAR')
                 
                 ierr = psspy.save(self.Case_New)
                 if ierr: self.LOG.write('   Could Not Save the Case: Run Ending'); return True
